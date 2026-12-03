@@ -66,6 +66,9 @@
   todo campo de correo. La regla **acepta el texto vacío**: `@Email` aplica su `regexp` también a `""`, y un correo opcional
   dejado en blanco (el de contacto de un hospital) no es un error; lo obligatorio lo dice `@NotBlank`. Es una constante de
   compilación: Java la copia en cada DTO, así que cambiarla pide recompilar los módulos que la usan (`clean install`).
+  **Excepción: `PersonDto.email` no lleva `@Email`.** Una restricción de Bean Validation responde primero y sola: en el registro de
+  un paciente, «mario@correo» escondía el tipo de documento que faltaba y el celular mal escrito. El formulario que lleva una
+  persona revisa el correo junto con sus demás campos (Vitalia: `PatientRegistrationRules`) y la pantalla aplica `strictEmail`.
 - **Un dato duplicado se dice en su campo, antes de guardar** (2026-12-03): el servicio comprueba lo que es único (código y NIT
   de un hospital) y lanza `FieldValidationException` con una clave por campo. La clave única de la base queda como red, pero
   su respuesta genérica («ya existe un registro con datos duplicados») no dice cuál.
