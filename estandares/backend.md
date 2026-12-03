@@ -55,6 +55,23 @@
   debe publicar los filtros).
 - El parámetro del paginado se llama **`searchDto`** en Api y controlador (con otro nombre, el cliente generado no lo
   envía y la búsqueda no viaja, sin error).
+- **Mensaje de validación = una clave, nunca texto** (2026-12-02): `message = "{err.mandatory}"` o `"validation.x.y"`. El
+  mensaje aparece debajo de su campo, cuya etiqueta ya lo nombra en el idioma de la persona: un prefijo
+  (`"Buffer {err.mandatory}"`) llegaba como «Buffer El campo es obligatorio.» y una frase en inglés llegaba tal cual. Las
+  claves `err.*` son frases completas en los dos idiomas (`err.size` con `{min}` y `{max}`). La prueba de arquitectura
+  `ValidationMessageKeysArchitectureTest` (plataforma y cada sector) falla si un mensaje es texto libre.
+- **Correo: una sola regla en pantalla y en servidor** (2026-12-02): todo `@Email` lleva `regexp = EmailRules.DELIVERABLE`
+  (`core-common`). El `@Email` estándar y el `Validators.email` de Angular aceptan `ana@hospital`, sin terminación de dominio, una
+  dirección a la que no llega nada: la invitación se pierde. La web usa `strictEmail` (`shared/validators/email.ts`) en
+  todo campo de correo. La regla **acepta el texto vacío**: `@Email` aplica su `regexp` también a `""`, y un correo opcional
+  dejado en blanco (el de contacto de un hospital) no es un error; lo obligatorio lo dice `@NotBlank`. Es una constante de
+  compilación: Java la copia en cada DTO, así que cambiarla pide recompilar los módulos que la usan (`clean install`).
+  **Excepción: `PersonDto.email` no lleva `@Email`.** Una restricción de Bean Validation responde primero y sola: en el registro de
+  un paciente, «mario@correo» escondía el tipo de documento que faltaba y el celular mal escrito. El formulario que lleva una
+  persona revisa el correo junto con sus demás campos (Vitalia: `PatientRegistrationRules`) y la pantalla aplica `strictEmail`.
+- **Un dato duplicado se dice en su campo, antes de guardar** (2026-12-03): el servicio comprueba lo que es único (código y NIT
+  de un hospital) y lanza `FieldValidationException` con una clave por campo. La clave única de la base queda como red, pero
+  su respuesta genérica («ya existe un registro con datos duplicados») no dice cuál.
 
 ### 5.3 Mapper
 - MapStruct `@Mapper(config = BaseMapperConfig.class)` que extiende `EntityDtoMapper<E, D>`, con las anotaciones de
