@@ -238,7 +238,7 @@
   inyectar un reloj, `now(ZoneOffset.UTC)`; `TimeArchitectureTest` prohíbe `LocalDateTime.now()` y parientes. Una
   `LocalDateTime` del sistema es UTC y la API la escribe con `Z` (`UtcLocalDateTimeConfig`).
 - **Instante vs. fecha sin hora**: un instante viaja en UTC (`OffsetDateTime`, ISO con `Z`) y cada pantalla lo muestra
-  en la zona del usuario; una fecha sin hora es `LocalDate` y viaja como `"yyyy-MM-dd"` — **nunca**
+  y lo lee **con el reloj de la organización**, desde cualquier computadora (ADR-0016: pipe `hospitalDate`, nunca `date`); una fecha sin hora es `LocalDate` y viaja como `"yyyy-MM-dd"` — **nunca**
   `toISOString()` de una fecha local (al este de UTC guardaría el día anterior).
 - **Ciclo de vida con estados**: las transiciones permitidas y sus reglas de tiempo viven **solo** en una utility
   `XTransitions` (+ su espejo en el frontend para decidir qué botones mostrar). El estado **nunca se edita** con el
