@@ -1,6 +1,6 @@
 # ADR-0012: Frontend general para cualquier sector: se extrae de `vitalia-web` cuando haya un segundo consumidor
 
-- **Estado**: Aceptada
+- **Estado**: Reemplazada por ADR-0018 (2026-12-09, aceptada): la librería se extrae ya, sin esperar al segundo consumidor
 - **Fecha**: 2026-11-07
 - **Decide**: Juan Amachi
 - **Controles ISO 27001**: A.8.9 (gestión de la configuración), A.8.25 (ciclo de vida de desarrollo seguro: la sesión, la reautenticación y el CSRF se escriben una vez)

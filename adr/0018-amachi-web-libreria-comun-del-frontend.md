@@ -1,0 +1,190 @@
+# ADR-0018: Amachi Web, librería común del frontend
+
+- **Estado**: Aceptada (2026-12-09). Regla del usuario: todo el código sale de `vitalia-web` y se mejora sobre esa base; nunca se escribe de
+  cero algo que ya existe
+- **Fecha**: 2026-12-09
+- **Decide**: Juan Amachi
+- **Reemplaza**: ADR-0012 (que esperaba a un segundo consumidor para extraer)
+- **Controles ISO 27001**: A.8.9 (gestión de la configuración), A.8.25 (ciclo de vida de desarrollo seguro: la sesión, la reautenticación y
+  el manejo de errores se escriben una sola vez para todas las aplicaciones)
+- **Base**: documento «Amachi Web — Base del frontend» (claude.ai, 2026-12-08), corregido con lo que el código ya hace, y el análisis del
+  código de `vitalia-web` (rama `main`, commit `573caf2`) hecho el 2026-12-09
+
+## Contexto
+
+El backend ya está separado: `amachi-platform` es la base multi-organización y cada sector (Vitalia) la usa como dependencia. El frontend
+no: `vitalia-web` (Angular 21) mezcla lo común (entrada por el BFF, organización por subdominio, interceptores, cascarón con menú, tema,
+administración de la plataforma) con las pantallas de salud. Vendrán varias aplicaciones más: InverPulse, una de estudiantes, una ganadera.
+Copiar `vitalia-web` en cada una multiplicaría los errores y las correcciones de seguridad.
+
+Decisiones del usuario (2026-12-09):
+
+1. Se extrae ahora, sin esperar al segundo consumidor.
+2. **`vitalia-web` no se toca mientras se construye `amachi-web`.** La librería nace en su propio repositorio, se prueba sola con una demo
+   y solo cuando funciona `vitalia-web` la adopta, de una vez por etapa.
+3. `amachi-web` lleva **solo lo común**, general para cualquier sector. Cada aplicación gestiona lo suyo: colores, organizaciones,
+   conexiones, entrada, menús y textos.
+
+Dos correcciones al documento de claude.ai: (1) en el navegador **no hay token**: la sesión es del BFF con una cookie `HttpOnly`
+(ADR-0006); la librería conserva eso. (2) La lista de piezas se completa con las que ya existen en `vitalia-web` (reautenticación,
+segundo factor, errores RFC 9457, reloj de la organización).
+
+## Análisis del código actual (`vitalia-web`)
+
+### Tamaño
+
+Archivos TypeScript sin pruebas: `core` 57, `platform` 153, `shared` 142, `tenant` 195, `public` 14 y `api` 1169 (generado). `core` suma
+unas 5 100 líneas. Textos: 4 idiomas (`es-ES`, `en-US`, `fr-FR`, `ay-BO`), unas 6 300 líneas cada uno.
+
+### Qué llama `core` en el backend
+
+Toda la API que usa la parte común **ya es de la plataforma** (`amachi-platform`): `/account`, `/tenants`, `/themes`, `/notifications`,
+`/serviceEntitlements`, `/auth/invitations`, `/tenantConfigs`, consentimientos (`core-privacy`), y el BFF (`/bff/user`, `/bff/login`,
+`/bff/logout`, `/oauth2/authorization/keycloak`). Por eso la librería puede generar su propio cliente desde el OpenAPI de `platform-boot`
+y no depende de nada de Vitalia.
+
+Única excepción: el reloj de la organización. `vitalia-web` lee la zona horaria de `GET /appointments/timing-policy` (Vitalia), aunque el
+dato viene de la plataforma (`TenantConfig.timezone`, por `TenantBridge`). **Verificado (2026-12-09)**: el único endpoint de la
+plataforma que lo da, `GET /tenantConfigs/current`, es solo para `ADMIN` y `SUPER_ADMIN` (`TenantConfigController`); un usuario común no
+puede leer la zona de su organización. Se resuelve en E2, partiendo de lo que ya existe (la política de horario de Vitalia y
+`TenantConfig`), con una lectura de solo la zona, sin datos personales, en `amachi-platform`.
+
+Otra excepción: el registro (`signup`) usa los consentimientos de Vitalia (`/consent-policies`, no son de la plataforma). En la librería
+la captura de consentimiento es un espacio que da cada aplicación.
+
+### Clasificación, archivo por archivo
+
+**Común, va a la librería tal cual o con un ajuste menor**
+
+- Conexión HTTP: `base-url`, `tenant-context`, `session`, `settings`, `api-response`, `error` (RFC 9457), `logging`, `noop`,
+  `http-context.tokens`; `server-error-message`, `email` (validador).
+- Sesión: `session.service`, `reauth.service`, `two-factor-reminder.service`, `permission.service`, `public-access.service`,
+  `browser-navigation`, `signed-out-return`; guards `auth`, `platform`, `role`, `entitlement`; `entitlement.service`.
+- Organización: `app-context.service`, `context-storage.service`, `tenant-host.util`, `tenant-url.util`, `tenant-config.model`.
+- Tema y ajustes: `theme.service`, `settings-resolver.service`, `theme-api.service`, `settings.service`, `density.scss`.
+- Idioma: `language.service`, `translate-paginator-intl`.
+- Cascarón: `sidebar`, `sidemenu`, `brand`, `footer`, `settings-panel`, `page-header`, `two-factor-reminder`, `two-factor-guide-dialog`,
+  `notification-bell`, `confirm-dialog`, `error-page`; `menu.service`, `menu.model`, `responsive.service`, `message.service`.
+- Pantallas de entrada: `login`, `signup`, `forgot-password`, `complete-registration` (`tenant/auth`) y `super-admin-login`
+  (`platform/auth`).
+
+**Común, pero hoy tiene salud o Vitalia dentro (se generaliza al extraer)**
+
+| Archivo | Qué tiene de salud o de Vitalia | Cómo queda en la librería |
+|---|---|---|
+| `role-redirect.guard`, `auth.service` (`navigateBasedOnRole`), `role.guard` | Roles `ROLE_DOCTOR`, `NURSE`, `EMPLOYEE`, `PATIENT` y sus rutas escritos en el código | La página de inicio de cada rol viene de la configuración (`roles[].home`) |
+| `login.component` | Selector de rol con médico, enfermera, empleado y paciente; `role-colors` | Los roles del selector (código, texto, icono, color) vienen de la configuración |
+| `header` | Buscador de pacientes (`patient-management`) | Un espacio para acciones propias de cada aplicación (componente que la aplicación entrega) |
+| `theme.service` | Colores y nombre de Medovit escritos en el código; `THEME_MEDOVIT` | El tema por defecto viene de la configuración |
+| `app-context`, `auth`, `session`, `language`, `two-factor-reminder`, `reauth` | Claves de almacenamiento `vitalia-*`; nombre «Vitalia» de reserva | Prefijo de claves y nombre desde la configuración |
+| `tenant-host.util` | Subdominios reservados `medovit`, `vitalia` | Dominio de la aplicación y subdominios reservados desde la configuración |
+| `language.service` | Usa `hospital-time` de `shared` | Usa el reloj de la organización de la librería |
+| `hospital-time`, pipe `hospitalDate`, `hospital-clock.guard` | Nombre «hospital»; la zona se lee de la política de citas | `organization-time`, pipe `orgDate`, `organizationClockGuard`; la zona se lee de la plataforma |
+| `menu.service` | Solo el rol `tenant-admin` filtra por servicios contratados | El filtro por servicio vale para cualquier rol que lo pida en su menú |
+| `tenant/layout` y `platform/layout` | Dos layouts casi iguales; el de la organización añade la barra inferior del paciente | Un solo layout con espacios para lo propio (la barra del paciente la pone Vitalia) |
+| `app.config.ts`, `app.routes.ts` | El arranque (sesión → contexto → tema) y las rutas de entrada están en la aplicación | `provideAmachiWeb()` hace el arranque; la librería exporta las rutas de entrada y la aplicación las incluye |
+
+**Solo de salud, se queda en Vitalia**
+
+`current-doctor`, `current-nurse`, `current-patient`, `current-employee`, `appointment-timing-policy.service`, los colores de roles de
+salud (pasan a la configuración de Vitalia), `dashboard.service`, `widget-registry`, `catalog-cache` (catálogos clínicos), todo `tenant/`
+salvo `auth` y `layout`, `public/booking`, los menús `*-menu.json`, los componentes clínicos de `shared` (unos 50: signos vitales,
+triaje, recetas, notas…), y las utilidades clínicas de `shared/utils`.
+
+**Común, pero para la fase 2** (necesitan más trabajo de generalización)
+
+Motor CRUD (`crud-template`, 1 360 líneas, usa iconos clínicos y `hospital-time`), administración de la plataforma (`platform/pages`:
+geografía, organizaciones, administradores, servicios, auditoría, SuperAdmins, perfil, comunicación, panel), invitaciones, privacidad de la
+persona, y componentes como `address-selector`, `person-form`, `remote-autocomplete`, `icon-picker`, `color-palette`. Los catálogos de
+`platform/pages/catalog` son casi todos de salud y se quedan en Vitalia.
+
+## Decisión
+
+### 1. Repositorio y paquete
+
+- Repositorio propio `amachi-web` (`tuma01/amachi-web`, privado), en `F:\JAVA-PROJET\amachi\amachi-web`, igual que `amachi-platform`.
+- Workspace de Angular con dos proyectos:
+  - `projects/amachi-web`: la librería, paquete `@tuma01/amachi-web`;
+  - `projects/demo`: una aplicación mínima que usa solo la librería contra `platform-boot` y `platform-bff`. Es el equivalente de
+    `platform-boot`: prueba que la librería funciona sin nada de un sector.
+- Se publica en GitHub Packages (npm) con versión semántica (`0.x` mientras se extrae).
+- Angular, Material y ngx-translate son `peerDependencies`: la librería y cada aplicación se actualizan juntas.
+
+### 2. Estructura de la librería
+
+Cada carpeta es un punto de entrada secundario (`@tuma01/amachi-web/session`, `/organization`…), para que cada aplicación cargue solo lo
+que usa. El orden es el de las dependencias: una carpeta solo importa de las anteriores.
+
+| Carpeta | Contenido |
+|---|---|
+| `config` | El token `AMACHI_WEB_CONFIG` y sus tipos (`provideAmachiWeb()` está en la raíz del paquete, que une todas las piezas) |
+| `api` | Cliente generado desde el OpenAPI de `platform-boot` |
+| `organization` | Contexto (plataforma u organización), organización por subdominio, almacenamiento por contexto, reloj de la organización, servicios contratados |
+| `i18n` | Idioma, cargador que junta los textos de la librería y los de la aplicación, paginador |
+| `http` | Interceptores, errores RFC 9457, `server-error-message` |
+| `session` | Sesión del BFF, entrada y salida, reautenticación, segundo factor, guards |
+| `theme` | Tema por contexto, ajustes de la persona, densidad, estilos base de Material |
+| `shell` | Layout, barra superior, menú lateral, marca, pie, campana de avisos, panel de ajustes, encabezado de página, diálogo de confirmación, página de error |
+| `auth-pages` | Entrada, registro, «olvidé mi contraseña», completar registro, entrada de la plataforma; y sus rutas |
+
+### 3. Lo que gestiona cada aplicación: el contrato `provideAmachiWeb({...})`
+
+La librería no conoce ningún sector. Todo lo que cambia de una aplicación a otra entra por esta configuración. Son los puntos de extensión
+del frontend, como `PublicRoutesContributor` o los perfiles por rol en el backend.
+
+| Tema | Lo que da la aplicación | Ejemplo Medovit | Ejemplo InverPulse |
+|---|---|---|---|
+| Marca | Nombre, logo, favicon, prefijo de almacenamiento | Medovit, `medovit-` | InverPulse, `inverpulse-` |
+| Colores | Tema por defecto (primario, acento, enlaces, aviso); la organización puede tener el suyo (`/themes`) y la persona elegir los suyos | Azul médico `#1E4C94` + coral `#F0644A` | Los suyos |
+| Organizaciones | Dominio de la aplicación, subdominios reservados, cómo se llama una organización en sus textos | `medovit.com`, «hospital» | su dominio, «cuenta» o «broker» |
+| Conexión | Dirección de la API y del BFF (por defecto `/api` y `/bff`, mismo origen); cada aplicación tiene su BFF, su realm o cliente de Keycloak y su API | `/api`, `/bff` | lo mismo, en su servidor |
+| Entrada | Roles que ofrece la pantalla de entrada (código, texto, icono, color), página de inicio de cada rol, registro público encendido o no y con qué rol, captura de consentimiento | Médico, enfermera, paciente…; registro como paciente | Inversor, analista… |
+| Menús | El menú de cada rol (un JSON o una función) y qué entradas dependen de un servicio contratado | `doctor-menu.json`… | los suyos |
+| Idiomas | Idiomas ofrecidos y el de por defecto; sus textos encima de los de la librería | es, en, fr, ay | los suyos |
+| Espacios | Componentes propios en la barra superior y en el layout; tareas al arrancar tras la sesión | Buscador de pacientes, barra inferior del paciente, política de citas | los suyos |
+
+Regla de los textos: la librería trae los suyos (entrada, cascarón, errores) en sus idiomas; la aplicación puede reemplazar cualquier
+clave. Así «organización» se lee «hospital» en Medovit sin tocar la librería.
+
+### 4. Regla de dependencias
+
+- La librería no importa nada de un sector; por construcción, porque está en otro repositorio y no ve su código.
+- Dentro de la librería, eslint comprueba el orden de las carpetas de la tabla anterior (sin ciclos).
+- La demo solo usa la API pública de la librería, como hará cada aplicación.
+
+### 5. Cómo se extrae (sin repetir trabajo)
+
+Cada pieza se toca **una sola vez**: se copia de `vitalia-web` con su prueba unitaria, se generaliza en ese mismo paso (tabla del
+análisis), se prueba en la librería y en la demo, y no se vuelve a abrir. `vitalia-web` no cambia hasta su etapa de adopción, en la que
+reemplaza sus archivos por los de la librería y los borra.
+
+Para que la copia no quede vieja: mientras dure la extracción, un arreglo en `vitalia-web` sobre un archivo que ya se copió se repite en
+`amachi-web` en la misma sesión. La lista de archivos copiados se lleva en el `README` de `amachi-web` (archivo de origen, commit de
+origen, destino).
+
+## Etapas
+
+Cada etapa es un PR mediano y termina **solo** cuando compila, pasan las unitarias y su comprobación real. Ramas de `amachi-web`: prefijo
+`AMW` (confirmado por el usuario).
+
+| Etapa | Qué | Cómo se comprueba |
+|---|---|---|
+| E0 | Esta ADR y su análisis aprobados | — |
+| E1 ✅ | Crear `amachi-web`: workspace, librería, demo, eslint con el orden de las piezas, vitest, Playwright, CI de GitHub; cliente de la plataforma (`openapi/platform.json`, filtrado del OpenAPI de `vitalia-web` hasta poder regenerarlo desde `platform-boot`) | Hecho el 2026-12-09: la librería y la demo compilan, lint limpio (y la regla de piezas probada con imports prohibidos), unitarias 3/3 de la librería y 1/1 de la demo |
+| E2 | `config`, `organization`, `i18n` (sin los textos), `http`, `session`; la zona horaria de la organización llega con el perfil (`UserSummary.timeZone`, `amachi-platform`) | Unitarias; la demo entra por el BFF a `platform-boot` como SuperAdmin y como administrador de `demo-org`, por subdominio, y sale. **2026-12-09**: librería y demo compilan, lint limpio, unitarias 160/160 y 1/1, `core-auth` 222/222, Cucumber de la plataforma 247/247 (incluida la zona del perfil). Recorrido en el navegador (agente MCP) con `platform-boot`, `platform-bff` y Keycloak reales: el SuperAdmin entra, ve su zona y sale a `/platform/login` (corregido: `RoleRedirectGuard` no leía la marca de salida de la plataforma); el administrador entra por `demo-org.localhost` con el pase al subdominio, recibe `timeZone` del perfil, no puede abrir la plataforma y sale. Revisión de acoples con `vitalia-web` (cada pieza funciona sola en cualquier aplicación): guards independientes del orden, cierre de la sesión rechazada en la puerta equivocada con `?signIn=failed`, aviso en desarrollo de las rutas que la aplicación no declara. Playwright (`amachi-web/e2e`, 25 escenarios buenos y malos: contraseña y correo equivocados, organización inexistente o reservada, puerta equivocada, rol equivocado, «atrás», sesión perdida, BFF y API caídos, idioma) en verde. La prueba encontró además que `MultiTenantFilter` respondía sin RFC 9457: corregido en `amachi-platform`. **Pendiente de E3**: el texto del aviso `?signIn=failed` lo muestra la pantalla de entrada de la librería. **Hallazgo para decidir**: Keycloak con organizaciones dice si un correo tiene cuenta (enumeración), también en el realm de producción. ✅ |
+| E3 | `i18n`, `theme`, `shell`, `auth-pages` | Unitarias; Playwright de la demo (entrar, olvidé mi contraseña, errores, idioma); revisión en pantalla con el agente MCP |
+| E4 | Publicar `0.1.0` en GitHub Packages | `npm install` desde una carpeta limpia |
+| E5 | **Adopción en `vitalia-web`**, una sola vez: instala `0.1.0`, `provideAmachiWeb` con la configuración de Medovit, borra los archivos reemplazados; la imagen Docker de la web lee el paquete con un token de solo lectura | Unitarias de Vitalia, Playwright de entrada por rol y revisión en pantalla con el agente MCP: **la demo igual que antes** |
+| E6 | Fase 2 con el mismo método (extraer → demo → versión → adopción): motor CRUD, administración de la plataforma, invitaciones, privacidad, componentes | Igual que E2–E5 |
+| E7 | **Criterio de éxito**: InverPulse Web arranca con la librería y solo pantallas propias; lo que tenga que copiar de `vitalia-web` es lo que faltó | — |
+
+## Consecuencias
+
+- Una corrección de sesión, seguridad o errores se hace una vez en `amachi-web` y llega a todas las aplicaciones al subir la versión.
+- Durante la extracción hay dos copias de las piezas (la de `vitalia-web` y la de la librería) hasta E5; la regla del punto 5 evita que
+  se separen.
+- La construcción de cada aplicación necesita leer GitHub Packages (token de solo lectura en el CI y al construir la imagen).
+- Lo que en `vitalia-web` no hacía nada no se trae (cuatro interceptores, un registro en memoria que crecía sin fin, un servicio de
+  permisos sin datos); la lista verificada está en el README de `amachi-web`.
+- La demo de Medovit no puede cambiar de aspecto ni de flujo por esta separación (regla «la demo congelada es la base»): E5 se revisa en
+  pantalla contra la demo.
