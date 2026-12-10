@@ -61,5 +61,6 @@
 - Ramas: `main` estable y solo por pull request; una rama por cambio, `<tipo>/<CLAVE>-NNN-descripcion-corta`
   (tipos `feature`, `fix`, `docs`, `refactor`, `chore`, `test`, `hotfix`); `release/x.y` solo para versiones
   congeladas. Claves: `DOC` en `amachi-docs`, `AMA` en la plataforma y el BOM, `VIT` en Vitalia (desde el 2026-11-08; el historial anterior
-  de Vitalia sigue como `AMA-NNN`) e `INV` en InverPulse. Cada repositorio lleva su propia cuenta: `vitalia-api` y
+  de Vitalia sigue como `AMA-NNN`), `AMW` en `amachi-web`, `FRA` en Mi Fraternidad e `INV` en InverPulse (registro completo en
+  `ECOSISTEMA.md`). Cada repositorio lleva su propia cuenta: `vitalia-api` y
   `vitalia-web` no comparten número.

@@ -1,7 +1,7 @@
 # Amachi Docs
 
 Arquitectura, estándares y decisiones comunes a **todas** las aplicaciones del ecosistema Amachi (Amachi Platform y
-las apps de cada sector: Vitalia, InverPulse…). Describe *cómo se construye* cualquier funcionalidad con nivel de
+las apps de cada sector: Vitalia/Medovit, Mi Fraternidad, InverPulse…). Describe *cómo se construye* cualquier funcionalidad con nivel de
 aplicación profesional en producción.
 
 ## Tres niveles de documentación
@@ -10,7 +10,7 @@ aplicación profesional en producción.
 |---|---|---|
 | Ecosistema | este repositorio | Arquitectura general, estándares de código, seguridad y cumplimiento, decisiones (ADR), plantillas |
 | Plataforma | `amachi-platform/docs/PLATAFORMA.md` | Archivos modelo de cada caso, modernización con su estado, plan de etapas |
-| Aplicación | `docs/` dentro del repositorio de cada app (ej. `vitalia-api/docs/`) | Dominio, reglas del sector, regulación propia, roadmap |
+| Aplicación | repositorio `<app>-docs` de cada app (ej. `fraternidad-docs`; Vitalia, anterior a esta regla: `vitalia-web/docs`) | Dominio, reglas del sector, regulación propia, roadmap |
 
 Un documento de app describe **solo su dominio**; todo lo demás se rige por este repositorio. Si una app necesita
 apartarse de una regla, lo dice explícitamente en su documento y por qué.
@@ -35,9 +35,10 @@ apartarse de una regla, lo dice explícitamente en su documento y por qué.
 | `seguridad/cumplimiento.md` | §14 Objetivo de cumplimiento (ISO 27001, OWASP ASVS L2, Ley 25) · §14.1 Decisiones |
 | `seguridad/iso27001.md` | Mapa «control del Anexo A → qué lo cubre → evidencia», regla para cada cambio, brechas conocidas |
 | `amachi-platform/docs/PLATAFORMA.md` | §12 Caso → archivo modelo · §13 Modernización · §14.2 Plan de etapas |
+| `ECOSISTEMA.md` | Registro del ecosistema: carpetas, dónde va cada documento, y por aplicación nombres, prefijos, puertos, bases y realms |
 | `CHANGELOG.md` | §15 Registro de cambios |
 | `adr/` | Decisiones de arquitectura, una por archivo |
-| `plantillas/` | ADR, checklist de feature, plan de pruebas manuales |
+| `plantillas/` | ADR, checklist de feature, plan de pruebas manuales, empezar una aplicación nueva (`nueva-app.md`) |
 
 Las secciones conservan su número original: una referencia «§N» en cualquier documento se busca en esta tabla.
 
