@@ -35,6 +35,8 @@ referencia; no se inventa una estructura nueva.
 
 ## Fase 4 — Frontend (`<app>-web`)
 
+0. Instalar la librería desde GitHub Packages: `.npmrc`, token `NODE_AUTH_TOKEN` y comando exactos en el README de `amachi-web`
+   («Usarla en una aplicación»); qué cambia en cada versión, en su `CHANGELOG.md`.
 1. Angular con `@tuma01/amachi-web` configurada con `provideAmachiWeb` (marca, tema, roles, menús, rutas) y sus espacios
    (`AMACHI_SHELL_SLOTS`, `provideSignupTerms`). Lo común no se copia: si falta algo común, se añade a `amachi-web`.
 2. Puerto de `ng serve` y proxy al BFF de la aplicación según `ECOSISTEMA.md`.
