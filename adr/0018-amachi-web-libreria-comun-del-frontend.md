@@ -87,7 +87,7 @@ la captura de consentimiento es un espacio que da cada aplicación.
 **Solo de salud, se queda en Vitalia**
 
 `current-doctor`, `current-nurse`, `current-patient`, `current-employee`, `appointment-timing-policy.service`, los colores de roles de
-salud (pasan a la configuración de Vitalia), `dashboard.service`, `widget-registry`, `catalog-cache` (catálogos clínicos), todo `tenant/`
+salud (pasan a la configuración de Vitalia), `dashboard.service` (el resto del panel es común: ver la corrección del 2026-12-10), `catalog-cache` (catálogos clínicos), todo `tenant/`
 salvo `auth` y `layout`, `public/booking`, los menús `*-menu.json`, los componentes clínicos de `shared` (unos 50: signos vitales,
 triaje, recetas, notas…), y las utilidades clínicas de `shared/utils`.
 
@@ -97,6 +97,39 @@ Motor CRUD (`crud-template`, 1 360 líneas, usa iconos clínicos y `hospital-tim
 geografía, organizaciones, administradores, servicios, auditoría, SuperAdmins, perfil, comunicación, panel), invitaciones, privacidad de la
 persona, y componentes como `address-selector`, `person-form`, `remote-autocomplete`, `icon-picker`, `color-palette`. Los catálogos de
 `platform/pages/catalog` son casi todos de salud y se quedan en Vitalia.
+
+### Corrección del 2026-12-10: el panel principal y el marco
+
+Al preparar E3 se vio que la clasificación de arriba estaba incompleta en dos puntos.
+
+**Panel principal (dashboard): es común, no de salud.**
+
+- A la librería: el modelo `core/models/dashboard.model.ts` (tarjetas, gráficos, próximas, acciones urgentes y rápidas), `role-dashboard`
+  (dibuja el panel desde un JSON por rol), `widget-registry.service` (es genérico: estaba mal en «solo de salud»), `permission.service`
+  (lo usa `role-dashboard`: no es código muerto, estaba mal en «Consecuencias») y de `shared/ui` `stat-card`, `dashboard-chart-card`,
+  `upcoming-list-card` y `dashboard-skeleton`.
+- Se queda en Vitalia: `dashboard.service` (`HospitalDashboardService`, datos de salud), los JSON `assets/dashboards/*-dashboard.json`, el
+  panel propio del médico y el mapa de permisos por rol que hoy está en `getRolePermissions` (pasa a la configuración de Vitalia).
+- Hoy hay tres paneles con tres estilos (`role-dashboard`, `platform-dashboard` y el del médico), y el modelo JSON es genérico solo a medias:
+  los datos de gráficos y estadísticas se rellenan por `id` en el código.
+
+**Marco (layout, barra superior, menú): acoples que faltaban en la tabla.**
+
+| Archivo | Qué tiene de salud o de Vitalia | Cómo queda en la librería |
+|---|---|---|
+| `header` | Además del buscador: botón «Registrar Paciente» (`canRegisterPatients` con `ROLE_ADMIN`/`ROLE_ADMISION`), rutas de perfil por rol (médico, enfermera, paciente), nombres de roles en español (`ROLE_LABELS`) | Búsqueda y botón principal como espacios que entrega la aplicación; ruta del perfil por rol en `roles`; nombres de rol por traducción |
+| `sidemenu` | Qué menú ve cada rol (`ROLE_SUPER_ADMIN` → `super-admin`…) y la lista `PENDING_ROUTES` del aviso «PRONTO», escritos en el código | Menú de cada rol en la configuración; «PRONTO» como campo del JSON del menú (`"status": "soon"`) |
+| `sidebar` | Nombres de contexto en español (`contextLabels`: «Médico»…) | Por traducción |
+| Contenido | Ancho y márgenes distintos según la página; barra inferior en el móvil solo para el paciente (`patient-bottom-nav`) | Ancho y espaciado comunes; barra inferior opcional para cualquier rol |
+
+**Decisión del usuario (2026-12-10).**
+
+- **E3** extrae el marco con el **mismo aspecto** y sin esos acoples (la demo de la librería lo necesita). El inventario completo de E3 se
+  aprueba antes de escribir código.
+- **E5** suma la extracción del panel principal y la **mejora de presentación del panel y del marco**: un solo modelo y un solo componente
+  de panel; los datos los pone cada aplicación con el registro de widgets; permisos desde la configuración; cuadrícula que se acomoda sola
+  (sin tarjetas huérfanas); un solo estilo visual, tomado del panel del médico; estados de carga, vacío y error en cada tarjeta. Mismo
+  contenido, sin pantallas nuevas. Se aprueba con capturas de antes y después, y es el único cambio de aspecto permitido en la adopción.
 
 ## Decisión
 
@@ -172,9 +205,9 @@ Cada etapa es un PR mediano y termina **solo** cuando compila, pasan las unitari
 | E0 | Esta ADR y su análisis aprobados | — |
 | E1 ✅ | Crear `amachi-web`: workspace, librería, demo, eslint con el orden de las piezas, vitest, Playwright, CI de GitHub; cliente de la plataforma (`openapi/platform.json`, filtrado del OpenAPI de `vitalia-web` hasta poder regenerarlo desde `platform-boot`) | Hecho el 2026-12-09: la librería y la demo compilan, lint limpio (y la regla de piezas probada con imports prohibidos), unitarias 3/3 de la librería y 1/1 de la demo |
 | E2 | `config`, `organization`, `i18n` (sin los textos), `http`, `session`; la zona horaria de la organización llega con el perfil (`UserSummary.timeZone`, `amachi-platform`) | Unitarias; la demo entra por el BFF a `platform-boot` como SuperAdmin y como administrador de `demo-org`, por subdominio, y sale. **2026-12-09**: librería y demo compilan, lint limpio, unitarias 160/160 y 1/1, `core-auth` 222/222, Cucumber de la plataforma 247/247 (incluida la zona del perfil). Recorrido en el navegador (agente MCP) con `platform-boot`, `platform-bff` y Keycloak reales: el SuperAdmin entra, ve su zona y sale a `/platform/login` (corregido: `RoleRedirectGuard` no leía la marca de salida de la plataforma); el administrador entra por `demo-org.localhost` con el pase al subdominio, recibe `timeZone` del perfil, no puede abrir la plataforma y sale. Revisión de acoples con `vitalia-web` (cada pieza funciona sola en cualquier aplicación): guards independientes del orden, cierre de la sesión rechazada en la puerta equivocada con `?signIn=failed`, aviso en desarrollo de las rutas que la aplicación no declara. Playwright (`amachi-web/e2e`, 25 escenarios buenos y malos: contraseña y correo equivocados, organización inexistente o reservada, puerta equivocada, rol equivocado, «atrás», sesión perdida, BFF y API caídos, idioma) en verde. La prueba encontró además que `MultiTenantFilter` respondía sin RFC 9457: corregido en `amachi-platform`. **Pendiente de E3**: el texto del aviso `?signIn=failed` lo muestra la pantalla de entrada de la librería. **Hallazgo para decidir**: Keycloak con organizaciones dice si un correo tiene cuenta (enumeración), también en el realm de producción. ✅ |
-| E3 | `i18n`, `theme`, `shell`, `auth-pages` | Unitarias; Playwright de la demo (entrar, olvidé mi contraseña, errores, idioma); revisión en pantalla con el agente MCP |
+| E3 | `i18n`, `theme`, `shell`, `auth-pages`; el marco con el mismo aspecto y sin acoples (corrección del 2026-12-10); inventario aprobado antes del código | Unitarias; Playwright de la demo (entrar, olvidé mi contraseña, errores, idioma); revisión en pantalla con el agente MCP |
 | E4 | Publicar `0.1.0` en GitHub Packages | `npm install` desde una carpeta limpia |
-| E5 | **Adopción en `vitalia-web`**, una sola vez: instala `0.1.0`, `provideAmachiWeb` con la configuración de Medovit, borra los archivos reemplazados; la imagen Docker de la web lee el paquete con un token de solo lectura | Unitarias de Vitalia, Playwright de entrada por rol y revisión en pantalla con el agente MCP: **la demo igual que antes** |
+| E5 | **Adopción en `vitalia-web`**, una sola vez: instala `0.1.0`, `provideAmachiWeb` con la configuración de Medovit, borra los archivos reemplazados; la imagen Docker de la web lee el paquete con un token de solo lectura. Con ella, el panel principal y la mejora de presentación del panel y del marco (corrección del 2026-12-10) | Unitarias de Vitalia, Playwright de entrada por rol y revisión en pantalla con el agente MCP: **la demo igual que antes**, salvo la presentación del panel y del marco, aprobada con capturas de antes y después |
 | E6 | Fase 2 con el mismo método (extraer → demo → versión → adopción): motor CRUD, administración de la plataforma, invitaciones, privacidad, componentes | Igual que E2–E5 |
 | E7 | **Criterio de éxito**: InverPulse Web arranca con la librería y solo pantallas propias; lo que tenga que copiar de `vitalia-web` es lo que faltó | — |
 
@@ -184,7 +217,6 @@ Cada etapa es un PR mediano y termina **solo** cuando compila, pasan las unitari
 - Durante la extracción hay dos copias de las piezas (la de `vitalia-web` y la de la librería) hasta E5; la regla del punto 5 evita que
   se separen.
 - La construcción de cada aplicación necesita leer GitHub Packages (token de solo lectura en el CI y al construir la imagen).
-- Lo que en `vitalia-web` no hacía nada no se trae (cuatro interceptores, un registro en memoria que crecía sin fin, un servicio de
-  permisos sin datos); la lista verificada está en el README de `amachi-web`.
+- Lo que en `vitalia-web` no hacía nada no se trae (cuatro interceptores, un registro en memoria que crecía sin fin); la lista verificada está en el README de `amachi-web`.
 - La demo de Medovit no puede cambiar de aspecto ni de flujo por esta separación (regla «la demo congelada es la base»): E5 se revisa en
-  pantalla contra la demo.
+  pantalla contra la demo. La única excepción es la presentación del panel y del marco, aprobada por el usuario (corrección del 2026-12-10).
