@@ -5,9 +5,8 @@ por función, `<app>-docs`, `<app>-api` y `<app>-web` (ADR-0019). Orden obligato
 código**. El código se crea copiando la estructura de Vitalia (`vitalia-api`, `vitalia-web`), que es la aplicación de
 referencia; no se inventa una estructura nueva.
 
-> Estado (2026-12-10): `amachi-web` aún no está publicada (etapa E4 de la ADR-0018); hasta entonces solo se pueden
-> hacer las fases 1 y 2. Esta guía se completa con los comandos exactos al hacer E4 y al crear la primera aplicación
-> con ella.
+> Estado (2026-12-10): `amachi-web` está publicada (0.1.1, ADR-0018). Esta guía se completa con los comandos exactos al
+> crear la primera aplicación con ella.
 
 ## Fase 1 — Reservas (en `amachi-docs`)
 
@@ -38,7 +37,9 @@ referencia; no se inventa una estructura nueva.
 0. Instalar la librería desde GitHub Packages: `.npmrc`, token `NODE_AUTH_TOKEN` y comando exactos en el README de `amachi-web`
    («Usarla en una aplicación»); qué cambia en cada versión, en su `CHANGELOG.md`.
 1. Angular con `@tuma01/amachi-web` configurada con `provideAmachiWeb` (marca, tema, roles, menús, rutas) y sus espacios
-   (`AMACHI_SHELL_SLOTS`, `provideSignupTerms`). Lo común no se copia: si falta algo común, se añade a `amachi-web`.
+   (`AMACHI_SHELL_SLOTS`, `provideSignupTerms`). Lo común no se copia: si falta algo común, se añade a `amachi-web`, sin
+   palabras de la aplicación (las clases de la librería usan `amw-`; la aplicación, su propio prefijo).
+   Añadir el nombre de la aplicación y las palabras de su sector a `amachi-web/scripts/check-vocabulary.mjs`.
 2. Puerto de `ng serve` y proxy al BFF de la aplicación según `ECOSISTEMA.md`.
 
 ## Fase 5 — Identidad y despliegue
