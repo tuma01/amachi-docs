@@ -63,3 +63,14 @@
   espejo con `backRoute`; nunca navegar al área de otro rol.
 - **Sitio público por país o mercado** (cuando aplica): el país/mercado en la URL (`/reservar/bo`, `/mercados/us`),
   un país por defecto configurado por el SuperAdmin, sin listados masivos hasta que el visitante busca.
+
+### 8.6 Construcción: `ng build` tiene que terminar
+
+- **`@angular/build` fijado en `21.2.13`** (versión exacta, sin `^`) mientras se use Angular 21. Desde la 21.2.14 la construcción
+  termina el paquete pero el proceso no se cierra nunca: queda abierto el servicio de esbuild (angular/angular-cli#33497 y #33894,
+  cerrado sin arreglo). En local parece lento; en CI el trabajo gira hasta su límite. Al subir de versión (Angular 22) se comprueba
+  que `npm run build` vuelve solo al indicador antes de quitar el fijado.
+- **Nunca dos componentes con `styles` en línea idénticos** (provoca el mismo bloqueo): los estilos compartidos van a un archivo común
+  con `styleUrl`. Lo comprueba `npm run check:inline-styles` en el CI.
+- Todo flujo de CI del frontend lleva `timeout-minutes` y `NG_CLI_ANALYTICS=false`: un paso que se queda esperando falla con su
+  registro en lugar de girar sin fin.
