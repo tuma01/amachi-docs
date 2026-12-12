@@ -27,4 +27,5 @@ que toca** (regla en su §1).
 | Privacidad | Módulo **`core-privacy`**: consentimientos, solicitudes del titular (acceso, rectificación, supresión), retención y borrado | A.5.34 · Ley 25 · ISO 27701 |
 | Exposición | Actuator solo para el rol de operación o puerto interno; cabeceras CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`; límite de tasa distribuido | A.8.9, A.8.20 |
 | API | Errores RFC 9457; **claves de idempotencia** en POST; `ETag`/`If-Match` con `@Version`; validación de entrada y salida | ASVS V4/V5 · API Top 10 |
+| IA de un proveedor externo | Servicio contratado por organización, apagado por defecto; datos mínimos sin identificadores directos; sugerencia para un profesional, nunca decisión; registro de cada consulta; contrato con el proveedor, EFVP y anexo en el contrato del cliente (`ia-externa.md`) | A.5.19–5.23, A.8.11 · Ley 25 art. 12.1, 17 |
 | Cadena de suministro | CI con SBOM (CycloneDX), OWASP Dependency-Check, CodeQL, gitleaks, OWASP ZAP; ninguna versión se publica con un hallazgo alto | A.8.25–8.29 |
