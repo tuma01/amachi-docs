@@ -70,3 +70,30 @@ demo congelada (`v1.0.0-demo`) ya tenía la pantalla que sí funciona: roles, ho
 - El flujo `amachi-direct-grant` y el binding del cliente son parte del realm: un realm ya creado no los relee (aplicar con la consola o recrearlo).
 - **No probado**: la velocidad con conexión lenta; dos instancias del BFF a la vez (el límite persistente está diseñado para ello, no ejercitado);
   la carga con muchos usuarios; la entrega real de correo del registro (solo MailDev).
+
+## Actualización 2026-12-12: la invitación pide la contraseña, un solo correo
+
+**Problema** (visto en producción el 2026-12-11): al aceptar una invitación, la página no pedía contraseña y Keycloak mandaba un **segundo
+correo** para crearla. La pantalla no avisaba de ese segundo correo: el administrador invitado no sabía con qué contraseña entrar ni dónde
+estaba el QR. La demo congelada pedía la contraseña y su confirmación en la página de la invitación.
+
+**Decisión** (como en la demo y en el registro de este ADR):
+
+1. **La página de la invitación pide la contraseña y su confirmación** (al menos 12 caracteres, sin el correo; la política la sigue
+   aplicando Keycloak). La API la entrega a Keycloak al crear la cuenta (`IdentityAccounts.enrollInvited`, `setInitialPassword`), sin
+   guardarla ni registrarla. **Un solo correo**: la invitación. Si Keycloak la rechaza, no se crea nada (la cuenta recién creada se retira) y
+   la invitación sigue sirviendo: `400 registration.password_rejected`, que la página muestra.
+2. **Quien ya tiene cuenta** (el correo existe en Keycloak; `accountExists` en `GET /auth/invitations/validate`) no ve los campos de
+   contraseña: entra con la suya de siempre.
+3. **Primer acceso del administrador**: al aceptar, «Iniciar sesión» lleva directo a la página de Keycloak (contraseña y QR, una sola vez) y
+   vuelve al panel del hospital. Si la persona sale y vuelve otro día, la pantalla «Código de seguridad» tiene el enlace «¿Primera vez?
+   Configure su código aquí».
+4. **Un administrador solo administra una organización por cuenta** (`MGT_TENANT_ADMIN`, `UK_TENANT_ADMIN_USER`): invitar como
+   administrador a un correo que ya administra otra organización se rechaza **antes** de enviar el correo
+   (`security.invitation.admin_of_other_organization`; punto genérico `DomainEntityProvider.validateInvitee` para cada sector). Antes la
+   invitación salía y fallaba al aceptar con un error de base de datos. Ampliarlo a varias organizaciones por cuenta exige otra ADR (cambia
+   el esquema en producción).
+
+**Verificado** en el navegador con la pila local (2026-12-12): hospital nuevo y su administradora; administrador de un hospital existente;
+contraseña corta, distinta y con el propio correo; enlace ya usado; cuenta ya existente; QR y panel; segunda entrada con código. Ningún
+segundo correo (MailDev).
