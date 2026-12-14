@@ -27,6 +27,10 @@
   `preventDefault()` o un `FormGroup`.
 - Datos asíncronos que lee una plantilla "trasplantada" (`preGridTemplate`) → `signal` (si no, NG0100).
 - Fechas: todo `matDatepicker` con la directiva de máscara del idioma.
+- **Teléfonos: `amw-phone-field`** (`@tuma01/amachi-web/phone`; en el motor CRUD, `type: 'phone'`): país con su bandera y su código, y
+  el número; el valor del formulario es E.164 (`+59171234567`) y la validación es la misma que la de la API (libphonenumber). El país
+  inicial sale de `defaultPhoneCountry` de la configuración de la aplicación (Medovit: `BO`) o del idioma del navegador. Para mostrar un
+  número, la pipe `amwPhone`. Nunca un `pattern` propio para teléfonos.
 
 ### 8.3 Datos grandes — siempre en el servidor
 
