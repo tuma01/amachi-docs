@@ -69,6 +69,11 @@
   **Excepción: `PersonDto.email` no lleva `@Email`.** Una restricción de Bean Validation responde primero y sola: en el registro de
   un paciente, «mario@correo» escondía el tipo de documento que faltaba y el celular mal escrito. El formulario que lleva una
   persona revisa el correo junto con sus demás campos (Vitalia: `PatientRegistrationRules`) y la pantalla aplica `strictEmail`.
+- **Teléfono: siempre E.164** (2026-12-14): todo número de teléfono o WhatsApp que se valida lleva `@PhoneNumber` (`core-common`):
+  `+` y el código del país, solo cifras (`+59171234567`), y además un número válido para ese país según libphonenumber (las mismas
+  reglas que usa la web, así que lo que la pantalla acepta la API lo acepta). Vacío es válido; lo obligatorio lo dice `@NotBlank`. Para
+  reglas que revisan varios campos juntos, `PhoneNumberValidator.isValidE164(...)`. Los números guardados antes en formato nacional no
+  se migran: la pantalla los lee con el país por defecto de la aplicación y los envía en E.164 al guardar de nuevo.
 - **Un dato duplicado se dice en su campo, antes de guardar** (2026-12-03): el servicio comprueba lo que es único (código y NIT
   de un hospital) y lanza `FieldValidationException` con una clave por campo. La clave única de la base queda como red, pero
   su respuesta genérica («ya existe un registro con datos duplicados») no dice cuál.
