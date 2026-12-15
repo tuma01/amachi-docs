@@ -60,6 +60,8 @@
   (`"Buffer {err.mandatory}"`) llegaba como «Buffer El campo es obligatorio.» y una frase en inglés llegaba tal cual. Las
   claves `err.*` son frases completas en los dos idiomas (`err.size` con `{min}` y `{max}`). La prueba de arquitectura
   `ValidationMessageKeysArchitectureTest` (plataforma y cada sector) falla si un mensaje es texto libre.
+  Cada clave existe en **todos los idiomas de la web** (hoy en, es, fr): `MessageBundleParityTest` lo exige. En francés, apóstrofo
+  tipográfico (’): en un mensaje con parámetros, `MessageFormat` borra el apóstrofo recto («l'organisation» saldría «lorganisation»).
 - **Correo: una sola regla en pantalla y en servidor** (2026-12-02): todo `@Email` lleva `regexp = EmailRules.DELIVERABLE`
   (`core-common`). El `@Email` estándar y el `Validators.email` de Angular aceptan `ana@hospital`, sin terminación de dominio, una
   dirección a la que no llega nada: la invitación se pierde. La web usa `strictEmail` (`shared/validators/email.ts`) en

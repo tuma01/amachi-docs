@@ -25,7 +25,7 @@ Leyenda: ✅ resuelto · 🟡 en parte · ❌ falta.
 | # | Tema | Estado | Cómo está hoy | Qué falta |
 |---|---|---|---|---|
 | 1 | **Idioma de la pantalla** | ✅ | Librería en es, en, fr; Vitalia en es-ES, en-US, fr-FR (4474 claves con las mismas claves por idioma, `check:i18n`). Un navegador en otro idioma ve el de reserva (`browserFallback`) | Aimara y quechua: los textos nuevos no están traducidos (pendiente del 2026-11-20); decidir si se ofrecen completos o no se ofrecen |
-| 2 | **Idioma de la API** (errores, validación, correos) | 🟡 | Archivos `_es` y en inglés por defecto en la plataforma y en Vitalia; el error sale en el idioma de la petición | **Sin francés en la API**: la pantalla en francés muestra los errores del servidor en inglés. Añadir `*_fr.properties` (plataforma y Vitalia) |
+| 2 | **Idioma de la API** (errores, validación, correos) | ✅ | En, es y fr en la plataforma y en Vitalia (2026-12-14, AMA-090, VIT-051); el error sale en el idioma de la pantalla (`Accept-Language`). `MessageBundleParityTest` (plataforma y Vitalia) exige las mismas claves en los tres idiomas. En francés, apóstrofo tipográfico (’): con parámetros, `MessageFormat` borra el recto | Un idioma nuevo de la web lleva sus archivos en la API y su fila en la prueba |
 | 3 | **Idioma de Keycloak** (entrada, correos de cuenta) | ✅ | `supportedLocales` es, fr, en; el correo sale en el idioma de la cuenta (atributo `locale`) | Mismo conjunto que la web cuando se añada un idioma |
 | 4 | **Zona horaria** | ✅ | Por organización (`TenantConfig.timezone`, ADR-0016); fechas en UTC en la base; la web muestra la hora del hospital (`hospitalDate`) | — |
 | 5 | **Formato de fecha y número** | 🟡 | Fechas con el idioma de la sesión (pipe de la organización, máscara del `matDatepicker` por idioma) | No verificado en todas las pantallas: decimales con coma (es, fr) frente a punto (en) en los campos numéricos (peso, dosis); revisar en la pasada visual final |
@@ -39,7 +39,7 @@ Leyenda: ✅ resuelto · 🟡 en parte · ❌ falta.
 | 13 | **Unidades clínicas** | 🟡 | Métricas fijas: kg, m, cm, °C, mmHg (la API guarda el peso en kg y la estatura en m) | Correcto para Latinoamérica y Québec. Un cliente de EE. UU. pediría lb, °F e in: convertir solo al mostrar, nunca al guardar. No verificado: unidad de cada tipo de signo vital en el catálogo |
 | 14 | **Códigos clínicos** | 🟡 | CIE-10 en el catálogo de diagnósticos (`Icd10Api`); la IA clínica devuelve CIE-10 | No verificado: idioma de las descripciones de la CIE-10 (¿solo español?) y si el catálogo cubre todos los capítulos. Medicamentos y vacunas son catálogos propios, no por país |
 | 15 | **Ley de privacidad** | 🟡 | `core-privacy` sigue Ley 25 (Québec), GDPR e ISO 27701: consentimiento, acceso, rectificación, supresión, incidentes en 72 h, responsable de privacidad (`seguridad/cumplimiento.md` §14) | Mapa por país de venta: Bolivia (Constitución art. 21 y 130, sin ley general de datos; ley del ejercicio profesional médico para la historia clínica), Perú (Ley 29733), Chile (Ley 21.719), México (LFPDPPP), Colombia (Ley 1581), Brasil (LGPD). Plazos de respuesta y de conservación de la historia clínica distintos por país: hoy son configuración global |
-| 16 | **Correos y plantillas** | 🟡 | Plantillas con `platformName` y `tenantName`, en el idioma de la persona | No verificado: que cada plantilla exista en los tres idiomas de la web |
+| 16 | **Correos y plantillas** | ✅ | La invitación (antes solo en español y con «48 horas» fijo) usa claves `mail.invitation.*` en el idioma de quien invita, también en el alta masiva, con la duración real del enlace (`InvitationMailTemplateTest`). Los avisos llegan escritos por quien los manda (reserva: es, en, fr) | — |
 
 ## 16.3 Hallazgos a corregir primero
 
@@ -47,11 +47,12 @@ Errores que se ven hoy, sin esperar a un segundo país:
 
 1. **Montos del seguro en dólares** (`vitalia-web`, `patient-insurance.component.ts`): `| currency` sin código. **Corrección:**
    `defaultCurrency` en la configuración de la web (`amachi-web` 0.6.1, AMW-016), que entrega `DEFAULT_CURRENCY_CODE` de
-   Angular; falta que Medovit declare `defaultCurrency: 'BOB'` al adoptar 0.6.1. Cuando exista la moneda de la organización
+   Angular; Medovit declara `defaultCurrency: 'BOB'` (VIT-149). **Corregido.** Cuando exista la moneda de la organización
    (fila 10), cada monto llevará la suya.
 2. **Campo «moneda» del país que no se guarda** (`amachi-web`, `countries-crud.config.ts`): la API (`CountryDto`) no lo
    tiene. **Corregido** en 0.6.1: quitado de la pantalla; la moneda irá en la organización (fila 10).
-3. **Errores del servidor en inglés con la pantalla en francés** (fila 2).
+3. **Errores del servidor en inglés con la pantalla en francés** (fila 2). **Corregido** (AMA-090, VIT-051). En el camino: el
+   archivo «inglés» de seguridad de Vitalia tenía 7 claves en español que nadie usaba (borradas).
 
 ## 16.4 Orden propuesto
 
