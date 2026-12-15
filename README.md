@@ -31,6 +31,7 @@ apartarse de una regla, lo dice explícitamente en su documento y por qué.
 | `estandares/backend.md` | §5 Backend por capas (entidad, DTO, mapper, repository, specification, service, último administrador, errores, API, contrato) |
 | `estandares/frontend.md` | §8 Frontend (estructura, motor CRUD, datos grandes, i18n, UI) |
 | `estandares/pruebas.md` | §10 Pruebas y calidad |
+| `estandares/internacionalizacion.md` | §16 Internacionalización: qué depende del país o del idioma, estado en el código, hallazgos y orden |
 | `plantillas/checklist-feature.md` | §11 Checklist de un feature nuevo |
 | `seguridad/cumplimiento.md` | §14 Objetivo de cumplimiento (ISO 27001, OWASP ASVS L2, Ley 25) · §14.1 Decisiones |
 | `seguridad/ia-externa.md` | IA de un proveedor externo: reglas técnicas, contrato con el proveedor, EFVP (Ley 25) y anexo del contrato del cliente |
