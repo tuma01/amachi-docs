@@ -72,7 +72,9 @@
 - **Teléfono: siempre E.164** (2026-12-14): todo número de teléfono o WhatsApp que se valida lleva `@PhoneNumber` (`core-common`):
   `+` y el código del país, solo cifras (`+59171234567`), y además un número válido para ese país según libphonenumber (las mismas
   reglas que usa la web, así que lo que la pantalla acepta la API lo acepta). Vacío es válido; lo obligatorio lo dice `@NotBlank`. Para
-  reglas que revisan varios campos juntos, `PhoneNumberValidator.isValidE164(...)`. Los números guardados antes en formato nacional no
+  reglas que revisan varios campos juntos, `PhoneNumberValidator.isValidE164(...)`. **Excepción, como el correo: `PersonDto` (fijo y
+  celular) y los teléfonos de un formulario que revisa sus campos juntos (Vitalia: `PatientDto.emergencyContactPhone`) no llevan
+  `@PhoneNumber`**: la anotación responde sola y escondía el tipo de documento que faltaba; los revisa `isValidE164` junto con lo demás. Los números guardados antes en formato nacional no
   se migran: la pantalla los lee con el país por defecto de la aplicación y los envía en E.164 al guardar de nuevo.
 - **Un dato duplicado se dice en su campo, antes de guardar** (2026-12-03): el servicio comprueba lo que es único (código y NIT
   de un hospital) y lanza `FieldValidationException` con una clave por campo. La clave única de la base queda como red, pero
