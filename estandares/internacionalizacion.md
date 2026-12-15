@@ -1,0 +1,73 @@
+# Internacionalización: análisis y reglas
+
+> §16. Las aplicaciones del ecosistema se venden fuera de su primer país (Medovit empieza en Bolivia). Este documento
+> dice, tema por tema, qué depende del país o del idioma, cómo está hoy en el código y qué falta. Revisado en el código
+> el 2026-12-14 (amachi-platform, amachi-web, vitalia-api, vitalia-web); lo no comprobado se marca «no verificado».
+
+## 16.1 Principio
+
+**El país y el idioma son datos, nunca código.** Lo que cambia de un país a otro (prefijo telefónico, niveles de la
+dirección, documentos, moneda, ley de privacidad) sale de la configuración de la organización o de un catálogo; lo que
+cambia con la persona (idioma, formato de fecha) sale de su sesión. Ningún `if (país == BO)`.
+
+Tres niveles, del más fijo al más cambiante:
+
+| Nivel | Qué decide | Dónde vive |
+|---|---|---|
+| Aplicación | Idiomas que ofrece, país por defecto de los teléfonos, marca | Configuración de la web (`AmachiWebConfig`) y de la API (`app.*`) |
+| Organización | Zona horaria, idioma por defecto, país, moneda, ley de privacidad | `TenantConfig` y `Organization` |
+| Persona | Idioma de la pantalla y de sus correos | Sesión y atributo `locale` de Keycloak |
+
+## 16.2 Estado por tema
+
+Leyenda: ✅ resuelto · 🟡 en parte · ❌ falta.
+
+| # | Tema | Estado | Cómo está hoy | Qué falta |
+|---|---|---|---|---|
+| 1 | **Idioma de la pantalla** | ✅ | Librería en es, en, fr; Vitalia en es-ES, en-US, fr-FR (4474 claves con las mismas claves por idioma, `check:i18n`). Un navegador en otro idioma ve el de reserva (`browserFallback`) | Aimara y quechua: los textos nuevos no están traducidos (pendiente del 2026-11-20); decidir si se ofrecen completos o no se ofrecen |
+| 2 | **Idioma de la API** (errores, validación, correos) | 🟡 | Archivos `_es` y en inglés por defecto en la plataforma y en Vitalia; el error sale en el idioma de la petición | **Sin francés en la API**: la pantalla en francés muestra los errores del servidor en inglés. Añadir `*_fr.properties` (plataforma y Vitalia) |
+| 3 | **Idioma de Keycloak** (entrada, correos de cuenta) | ✅ | `supportedLocales` es, fr, en; el correo sale en el idioma de la cuenta (atributo `locale`) | Mismo conjunto que la web cuando se añada un idioma |
+| 4 | **Zona horaria** | ✅ | Por organización (`TenantConfig.timezone`, ADR-0016); fechas en UTC en la base; la web muestra la hora del hospital (`hospitalDate`) | — |
+| 5 | **Formato de fecha y número** | 🟡 | Fechas con el idioma de la sesión (pipe de la organización, máscara del `matDatepicker` por idioma) | No verificado en todas las pantallas: decimales con coma (es, fr) frente a punto (en) en los campos numéricos (peso, dosis); revisar en la pasada visual final |
+| 6 | **Teléfonos** | ✅ | E.164 en toda la plataforma (`@PhoneNumber`, `amw-phone-field`, §5.2 y §8.2, 2026-12-14); país por defecto de la aplicación | Tomar el país por defecto de la organización (hoy de la aplicación: `BO`) cuando exista el campo país (fila 9) |
+| 7 | **Dirección** | ✅ | Niveles geográficos por país (`GeoLevelConfig`) con su nombre por idioma (`GeoLevelLabel`): departamento/provincia/municipio en Bolivia, región/comuna en Chile | Cargar los países de venta con sus niveles antes de abrir cada mercado |
+| 8 | **Documento de identidad** | 🟡 | Plataforma: enum fijo `DocumentType` (DNI/cédula, pasaporte, extranjería, licencia, seguridad social, otro). Vitalia tiene además un catálogo `IdentificationType` que el registro del paciente **no usa** | Decidir uno: un catálogo por país (CI y CI extranjero en Bolivia, RUN en Chile, CURP en México, NAS en Québec) con su validación de formato; borrar el que sobre. Hoy un CI boliviano y un RUN chileno son ambos «DNI» |
+| 9 | **País de la organización** | ❌ | `Organization` no tiene país; solo su dirección lo tiene, indirectamente | Campo país en la organización (ISO 3166): de él salen el prefijo telefónico, los documentos, la moneda y la ley de privacidad por defecto |
+| 10 | **Moneda** | ❌ | Por servicio de reserva (`BookableService.currency`, texto libre; los datos de prueba usan `BOB`). Hallazgos: el seguro del paciente muestra copago y deducible con `\| currency` **sin código, es decir en dólares**; el formulario del país en la web tiene un campo «moneda» que **la API no tiene** (se pierde al guardar) | Moneda de la organización (ISO 4217) derivada de su país; todo monto con su código (`\| currency: código`); validar el código; quitar o implementar el campo del país |
+| 11 | **Identificador fiscal** | 🟡 | `Organization.taxId` texto libre, único en la plataforma («NIT, RUC, NEQ…») | Validar el formato según el país (fila 9); su nombre en pantalla también por país (NIT, RUT, RFC) |
+| 12 | **Nombres** | ✅ | Nombre, segundo nombre, apellido y segundo apellido; el segundo apellido es opcional | — |
+| 13 | **Unidades clínicas** | 🟡 | Métricas fijas: kg, m, cm, °C, mmHg (la API guarda el peso en kg y la estatura en m) | Correcto para Latinoamérica y Québec. Un cliente de EE. UU. pediría lb, °F e in: convertir solo al mostrar, nunca al guardar. No verificado: unidad de cada tipo de signo vital en el catálogo |
+| 14 | **Códigos clínicos** | 🟡 | CIE-10 en el catálogo de diagnósticos (`Icd10Api`); la IA clínica devuelve CIE-10 | No verificado: idioma de las descripciones de la CIE-10 (¿solo español?) y si el catálogo cubre todos los capítulos. Medicamentos y vacunas son catálogos propios, no por país |
+| 15 | **Ley de privacidad** | 🟡 | `core-privacy` sigue Ley 25 (Québec), GDPR e ISO 27701: consentimiento, acceso, rectificación, supresión, incidentes en 72 h, responsable de privacidad (`seguridad/cumplimiento.md` §14) | Mapa por país de venta: Bolivia (Constitución art. 21 y 130, sin ley general de datos; ley del ejercicio profesional médico para la historia clínica), Perú (Ley 29733), Chile (Ley 21.719), México (LFPDPPP), Colombia (Ley 1581), Brasil (LGPD). Plazos de respuesta y de conservación de la historia clínica distintos por país: hoy son configuración global |
+| 16 | **Correos y plantillas** | 🟡 | Plantillas con `platformName` y `tenantName`, en el idioma de la persona | No verificado: que cada plantilla exista en los tres idiomas de la web |
+
+## 16.3 Hallazgos a corregir primero
+
+Errores que se ven hoy, sin esperar a un segundo país:
+
+1. **Montos del seguro en dólares** (`vitalia-web`, `patient-insurance.component.ts`): `| currency` sin código. **Corrección:**
+   `defaultCurrency` en la configuración de la web (`amachi-web` 0.6.1, AMW-016), que entrega `DEFAULT_CURRENCY_CODE` de
+   Angular; falta que Medovit declare `defaultCurrency: 'BOB'` al adoptar 0.6.1. Cuando exista la moneda de la organización
+   (fila 10), cada monto llevará la suya.
+2. **Campo «moneda» del país que no se guarda** (`amachi-web`, `countries-crud.config.ts`): la API (`CountryDto`) no lo
+   tiene. **Corregido** en 0.6.1: quitado de la pantalla; la moneda irá en la organización (fila 10).
+3. **Errores del servidor en inglés con la pantalla en francés** (fila 2).
+
+## 16.4 Orden propuesto
+
+1. Hallazgos de §16.3.
+2. País de la organización (fila 9) y, de él, moneda (10), teléfono por defecto (6) e identificador fiscal (11).
+3. Documento de identidad por país (8).
+4. Ley de privacidad por país (15): plazos y conservación como configuración de la organización, no globales.
+5. Idiomas: francés en la API (2); aimara y quechua completos o retirados (1).
+
+Cada punto que se haga se marca ✅ en §16.2 con su fecha y su rama, y su regla pasa al estándar del área (§5 o §8).
+
+## 16.5 Reglas para lo nuevo
+
+- Todo texto visible es una clave de traducción, en todos los idiomas de la aplicación (`check:i18n`).
+- Todo teléfono en E.164 (§5.2, §8.2).
+- Toda fecha y hora en UTC al guardar y con la zona de la organización al mostrar (ADR-0016).
+- Todo monto con su código de moneda ISO 4217; nunca `| currency` sin código.
+- Toda medida se guarda en unidades del SI; la conversión, si la hay, es solo de la pantalla.
+- Nada que dependa del país se escribe como constante: catálogo o configuración de la organización.
