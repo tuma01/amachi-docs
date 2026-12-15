@@ -29,12 +29,12 @@ Leyenda: ✅ resuelto · 🟡 en parte · ❌ falta.
 | 3 | **Idioma de Keycloak** (entrada, correos de cuenta) | ✅ | `supportedLocales` es, fr, en; el correo sale en el idioma de la cuenta (atributo `locale`) | Mismo conjunto que la web cuando se añada un idioma |
 | 4 | **Zona horaria** | ✅ | Por organización (`TenantConfig.timezone`, ADR-0016); fechas en UTC en la base; la web muestra la hora del hospital (`hospitalDate`) | — |
 | 5 | **Formato de fecha y número** | 🟡 | Fechas con el idioma de la sesión (pipe de la organización, máscara del `matDatepicker` por idioma) | No verificado en todas las pantallas: decimales con coma (es, fr) frente a punto (en) en los campos numéricos (peso, dosis); revisar en la pasada visual final |
-| 6 | **Teléfonos** | ✅ | E.164 en toda la plataforma (`@PhoneNumber`, `amw-phone-field`, §5.2 y §8.2, 2026-12-14); país por defecto de la aplicación | Tomar el país por defecto de la organización (hoy de la aplicación: `BO`) cuando exista el campo país (fila 9) |
+| 6 | **Teléfonos** | ✅ | E.164 en toda la plataforma (`@PhoneNumber`, `amw-phone-field`, §5.2 y §8.2, 2026-12-14). El campo propone el país de la organización (`organizationCountry()`, amachi-web 0.7.0); sin organización, el de la aplicación (`defaultPhoneCountry`) | — |
 | 7 | **Dirección** | ✅ | Niveles geográficos por país (`GeoLevelConfig`) con su nombre por idioma (`GeoLevelLabel`): departamento/provincia/municipio en Bolivia, región/comuna en Chile | Cargar los países de venta con sus niveles antes de abrir cada mercado |
 | 8 | **Documento de identidad** | 🟡 | Plataforma: enum fijo `DocumentType` (DNI/cédula, pasaporte, extranjería, licencia, seguridad social, otro). Vitalia tiene además un catálogo `IdentificationType` que el registro del paciente **no usa** | Decidir uno: un catálogo por país (CI y CI extranjero en Bolivia, RUN en Chile, CURP en México, NAS en Québec) con su validación de formato; borrar el que sobre. Hoy un CI boliviano y un RUN chileno son ambos «DNI» |
-| 9 | **País de la organización** | ❌ | `Organization` no tiene país; solo su dirección lo tiene, indirectamente | Campo país en la organización (ISO 3166): de él salen el prefijo telefónico, los documentos, la moneda y la ley de privacidad por defecto |
-| 10 | **Moneda** | ❌ | Por servicio de reserva (`BookableService.currency`, texto libre; los datos de prueba usan `BOB`). Hallazgos: el seguro del paciente muestra copago y deducible con `\| currency` **sin código, es decir en dólares**; el formulario del país en la web tiene un campo «moneda» que **la API no tiene** (se pierde al guardar) | Moneda de la organización (ISO 4217) derivada de su país; todo monto con su código (`\| currency: código`); validar el código; quitar o implementar el campo del país |
-| 11 | **Identificador fiscal** | 🟡 | `Organization.taxId` texto libre, único en la plataforma («NIT, RUC, NEQ…») | Validar el formato según el país (fila 9); su nombre en pantalla también por país (NIT, RUT, RFC) |
+| 9 | **País de la organización** | ✅ | `Organization.countryCode` (ISO 3166-1 alfa-2, obligatorio, clave foránea a `GEO_COUNTRY.ISO`; 2026-12-14, AMA-091, VIT-052). Una sola regla para todas las altas (pantallas, bootstrap, sectores): `OrganizationCountryRules` (`core-domain`); error en el campo si el país no está en el catálogo. Llega a la web con el perfil (`UserSummary.countryCode`) | Documentos (fila 8) y ley de privacidad (fila 15) por país, cuando se hagan |
+| 10 | **Moneda** | 🟡 | `Organization.currencyCode` (ISO 4217): la pedida o, sin ella, la del país según los datos ISO del JDK (`CountryCurrency`); si se edita sin moneda y el país no cambia, se conserva la elegida; un país sin moneda propia (Antártida) la pide. Llega con el perfil (`UserSummary.currencyCode`); la web la usa con `orgCurrency` (amachi-web 0.7.0; el seguro del paciente ya no sale en dólares). El servicio de reserva sigue con su propia moneda (`BookableService.currency`, texto libre) | Validar `BookableService.currency` como ISO 4217 y, sin ella, tomar la de la organización |
+| 11 | **Identificador fiscal** | 🟡 | `Organization.taxId` texto libre, único en la plataforma («NIT, RUC, NEQ…») | Validar el formato según el país (fila 9, ya existe) y su nombre en pantalla por país (NIT, RUT, RFC). Pendiente: los formatos se toman de la fuente oficial de cada país (Impuestos Nacionales, SII, SAT, SUNAT, Revenu Québec), no de memoria |
 | 12 | **Nombres** | ✅ | Nombre, segundo nombre, apellido y segundo apellido; el segundo apellido es opcional | — |
 | 13 | **Unidades clínicas** | 🟡 | Métricas fijas: kg, m, cm, °C, mmHg (la API guarda el peso en kg y la estatura en m) | Correcto para Latinoamérica y Québec. Un cliente de EE. UU. pediría lb, °F e in: convertir solo al mostrar, nunca al guardar. No verificado: unidad de cada tipo de signo vital en el catálogo |
 | 14 | **Códigos clínicos** | 🟡 | CIE-10 en el catálogo de diagnósticos (`Icd10Api`); la IA clínica devuelve CIE-10 | No verificado: idioma de las descripciones de la CIE-10 (¿solo español?) y si el catálogo cubre todos los capítulos. Medicamentos y vacunas son catálogos propios, no por país |
@@ -57,7 +57,8 @@ Errores que se ven hoy, sin esperar a un segundo país:
 ## 16.4 Orden propuesto
 
 1. Hallazgos de §16.3.
-2. País de la organización (fila 9) y, de él, moneda (10), teléfono por defecto (6) e identificador fiscal (11).
+2. País de la organización (fila 9) y, de él, moneda (10), teléfono por defecto (6) e identificador fiscal (11). **Hecho** salvo el
+   identificador fiscal (2026-12-14, AMA-091, AMW-017, VIT-052, VIT-150).
 3. Documento de identidad por país (8).
 4. Ley de privacidad por país (15): plazos y conservación como configuración de la organización, no globales.
 5. Idiomas: francés en la API (2); aimara y quechua completos o retirados (1).
@@ -69,6 +70,8 @@ Cada punto que se haga se marca ✅ en §16.2 con su fecha y su rama, y su regla
 - Todo texto visible es una clave de traducción, en todos los idiomas de la aplicación (`check:i18n`).
 - Todo teléfono en E.164 (§5.2, §8.2).
 - Toda fecha y hora en UTC al guardar y con la zona de la organización al mostrar (ADR-0016).
-- Todo monto con su código de moneda ISO 4217; nunca `| currency` sin código.
+- Todo monto con su código de moneda ISO 4217: `| orgCurrency` (la de la organización) o `| orgCurrency: código` (la del registro);
+  nunca `| currency` sin código.
+- Toda organización nueva lleva su país (`countryCode`); un sector que crea organizaciones aplica `OrganizationCountryRules`.
 - Toda medida se guarda en unidades del SI; la conversión, si la hay, es solo de la pantalla.
 - Nada que dependa del país se escribe como constante: catálogo o configuración de la organización.
