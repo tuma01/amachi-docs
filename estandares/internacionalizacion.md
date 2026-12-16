@@ -65,7 +65,19 @@ Errores que se ven hoy, sin esperar a un segundo país:
 
 Cada punto que se haga se marca ✅ en §16.2 con su fecha y su rama, y su regla pasa al estándar del área (§5 o §8).
 
+### Identidad de la organización (decidido el 2026-12-15, **pendiente de implementar**)
+
+1. **Identificador fiscal único por país**: único (`COUNTRY_CODE`, `TAX_ID`), no en todo el sistema como hoy
+   (`UK_ORGANIZATION_TAX_ID`). Cambia la tabla, `existsByTaxId…` en la plataforma y en Vitalia, y las pruebas.
+2. **Un identificador fiscal = una organización**; sus sedes van dentro de ella, nunca como otra organización con el mismo número.
+   Falta analizar el modelo de sedes (dirección, teléfono, agenda y personal de cada una).
+3. **El nombre se puede repetir**; el código, no. Al crear una con un nombre que ya existe en el país se avisa, sin bloquear.
+4. **La lista de la entrada distingue las de igual nombre** con su ciudad («Hospital Lima — Miraflores»).
+
 ## 16.5 Reglas para lo nuevo
+
+- **El país se pregunta primero y una vez** (`organizationCountryFields()` y `form.country`, `@tuma01/amachi-web` 0.8.0): moneda,
+  teléfonos y dirección empiezan en él y se pueden cambiar. Un teléfono puede ser de cualquier país (WhatsApp).
 
 - Todo texto visible es una clave de traducción, en todos los idiomas de la aplicación (`check:i18n`).
 - Todo teléfono en E.164 (§5.2, §8.2).
