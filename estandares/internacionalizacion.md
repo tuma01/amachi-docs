@@ -65,14 +65,17 @@ Errores que se ven hoy, sin esperar a un segundo país:
 
 Cada punto que se haga se marca ✅ en §16.2 con su fecha y su rama, y su regla pasa al estándar del área (§5 o §8).
 
-### Identidad de la organización (decidido el 2026-12-15, **pendiente de implementar**)
+### Identidad de la organización (decidido el 2026-12-15; 1, 3 y 4 hechos el 2026-12-17, 2 pendiente)
 
 1. **Identificador fiscal único por país**: único (`COUNTRY_CODE`, `TAX_ID`), no en todo el sistema como hoy
-   (`UK_ORGANIZATION_TAX_ID`). Cambia la tabla, `existsByTaxId…` en la plataforma y en Vitalia, y las pruebas.
+   (`UK_ORGANIZATION_TAX_ID`). **Hecho** (AMA-093, VIT-053).
 2. **Un identificador fiscal = una organización**; sus sedes van dentro de ella, nunca como otra organización con el mismo número.
    Falta analizar el modelo de sedes (dirección, teléfono, agenda y personal de cada una).
 3. **El nombre se puede repetir**; el código, no. Al crear una con un nombre que ya existe en el país se avisa, sin bloquear.
-4. **La lista de la entrada distingue las de igual nombre** con su ciudad («Hospital Lima — Miraflores»).
+   **Hecho** (AMA-094, AMW-019 → 0.9.0, VIT-153): `GET /organizations/same-name` (mismo país, sin distinguir mayúsculas) y
+   `RepeatedOrganizationName.saveChecked` en la web; al editar solo avisa si cambió el nombre o el país; si la consulta falla, guarda.
+4. **La lista de la entrada distingue las de igual nombre** con su ciudad («Hospital Lima — Miraflores»). **Hecho** (AMA-094):
+   `Tenant.locality` = la ciudad escrita en la dirección, si no el municipio, si no la provincia.
 
 ## 16.5 Reglas para lo nuevo
 
