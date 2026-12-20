@@ -30,7 +30,9 @@
 - **Teléfonos: `amw-phone-field`** (`@tuma01/amachi-web/phone`; en el motor CRUD, `type: 'phone'`): país con su bandera y su código, y
   el número; el valor del formulario es E.164 (`+59171234567`) y la validación es la misma que la de la API (libphonenumber). El país
   inicial sale de `defaultPhoneCountry` de la configuración de la aplicación (Medovit: `BO`) o del idioma del navegador. Para mostrar un
-  número, la pipe `amwPhone`. Nunca un `pattern` propio para teléfonos.
+  número, la pipe `amwPhone`. Nunca un `pattern` propio para teléfonos. Bajo el número, el campo muestra cuántos dígitos lleva el país
+  elegido y un móvil de ejemplo de los datos oficiales de numeración («8 dígitos. Ej.: 71234567»), y el error los repite: quien no
+  conoce el formato de otro país lo ve sin buscarlo (2026-12-19).
 
 ### 8.3 Datos grandes — siempre en el servidor
 
@@ -62,6 +64,25 @@
 - Estilos globales en `src/styles/custom/` (formularios, diálogos `.vt-dialog`, avisos en línea `.vt-inline-notice`
   con niveles, celdas `.tc-*`, paleta de colores con nombre). Prohibido `:global()` y estilos ad-hoc por componente.
 - Responsivo con breakpoints únicos (móvil ≤ 600, tablet ≤ 1024); ninguna página con desplazamiento horizontal.
+- **Presentación única** (2026-12-19): todas las pantallas se ven igual, en especial en el teléfono. Margen de página, tarjeta y
+  radios tienen **un solo lugar**, las variables de `amachi-web` (`styles/custom/_page-layout.scss`): `--amw-page-gutter`
+  (32 px; 20 px en el teléfono, elegido por el usuario el 2026-12-19), `--amw-card-border`, `--amw-card-radius` (12 px), `--amw-radius-sm` (8 px),
+  `--amw-card-inner-padding`, `--amw-card-padding` y `--amw-block-gap`. Una pantalla nunca escribe un margen exterior, un radio
+  ni un borde de tarjeta propio: usa las variables y las plantillas (`.page-content` dentro del marco; `<amw-standalone-page>` +
+  `.amw-sheet` para impresión, reserva pública, ayuda y entrada (hoja con borde en la computadora; en el teléfono sin
+  recuadro visible, solo el margen común; la entrada tampoco lleva recuadro en el teléfono); `.amw-card`, `.amw-empty`, `.page-header`;
+  `.amw-master-detail` para lista + detalle, en columna en el teléfono). Los diálogos usan `--amw-dialog-padding` (24 px; 20 px en
+  el teléfono), también los de Material. Las grillas usan
+  `minmax(0, …)`. La prueba `vitalia-web/e2e/movil.spec.ts` recorre cada pantalla de cada rol en un teléfono y falla si el
+  contenido no empieza y termina en el margen o si un recuadro usa otro radio.
+- **Formularios en el teléfono** (2026-12-19, `amachi-web`): el mensaje de ayuda o de error de un campo ocupa su lugar y nunca se monta
+  sobre el campo siguiente (regla global de `_forms.scss`); al guardar con errores, `focusFirstInvalid()` (`@tuma01/amachi-web/crud`)
+  lleva la pantalla al primer campo con error y le da el foco (ya lo hace el motor CRUD; un formulario propio lo llama después de
+  `markAllAsTouched()`). Un icono nunca se encoge al lado de un texto largo.
+- **Al cambiar de pantalla se vuelve arriba**: la directiva `amwScrollTopOnNavigation` (`@tuma01/amachi-web/shell`) va en el
+  elemento que se desplaza (el marco, `<amw-standalone-page>`, el portal de reservas); solo actúa si cambia la ruta, no sus parámetros.
+- Una `mat-card` dentro de `.page-content` usa el borde y el radio comunes, sin sombra. El diálogo de confirmación muestra, si se le
+  da, una segunda línea con lo que la persona decide (`itemDetail`, p. ej. día y médico de una cita).
 - Feedback completo: cursor y hover en lo clicable, spinner mientras carga, estado vacío, tooltips traducidos.
 - **Navegación por rol**: cada rol tiene su área (`/admin`, `/<rol>`…); un componente compartido se monta en una ruta
   espejo con `backRoute`; nunca navegar al área de otro rol.
