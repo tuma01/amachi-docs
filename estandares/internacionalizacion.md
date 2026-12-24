@@ -85,7 +85,7 @@ Cada punto que se haga se marca ✅ en §16.2 con su fecha y su rama, y su regla
 - Todo texto visible es una clave de traducción, en todos los idiomas de la aplicación (`check:i18n`).
 - Todo teléfono en E.164 (§5.2, §8.2).
 - Toda fecha y hora en UTC al guardar y con la zona de la organización al mostrar (ADR-0016).
-- Todo monto con su código de moneda ISO 4217: `| orgCurrency` (la de la organización) o `| orgCurrency: código` (la del registro);
+- Todo monto con su código de moneda ISO 4217, escrito como en el país de la organización y en el idioma de la persona («Bs 1.234,50»): `| orgCurrency` (la de la organización) o `| orgCurrency: código` (la del registro);
   nunca `| currency` sin código.
 - Toda organización nueva lleva su país (`countryCode`); un sector que crea organizaciones aplica `OrganizationCountryRules`.
 - Toda medida se guarda en unidades del SI; la conversión, si la hay, es solo de la pantalla.
