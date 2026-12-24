@@ -249,6 +249,10 @@
   ejecutan explícitamente.
 - **Avisos**: módulo de notificaciones in-app (campana) que guarda **la clave i18n y sus datos** (nunca el texto),
   una por origen y tipo (idempotente) y se resuelve sola cuando su origen ya no necesita a nadie.
+- **Avisos escritos por personas** (`/announcements`): distintos de los automáticos, pero suenan en la misma campana. A quién puede
+  escribir cada uno no se decide con un rol en el controlador, sino con los grupos que ofrecen los `AnnouncementAudienceProvider`
+  (la plataforma da «todo el personal» y cada rol al administrador; el sector agrega los suyos). `app.announcements.non-staff-roles`
+  nombra a quienes no son personal (Vitalia: `ROLE_PATIENT`): nunca los reciben. Lo publicado no se modifica: se corrige o se retira.
 - **Correos**: se envían **después del commit**; se registra el resultado real (enviado / falló + motivo) y lo que
   falló queda visible para que una persona actúe. En desarrollo, siempre a MailDev, nunca al servidor real.
 - **Bitácora de auditoría**: todo cambio de gobierno se registra con `AuditService.registerEntityEvent(…)`: el evento se

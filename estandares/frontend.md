@@ -20,6 +20,13 @@
   desactiva mientras se envía o cuando la acción no aplica (y entonces se explica por qué).
 - **Errores del servidor en su campo** (`markServerFieldErrors`) y **un error se muestra una sola vez**
   (`ownErrorMessage()` cuando la pantalla muestra el suyo).
+- **Un error del servidor no bloquea para siempre**: el formulario hace `clearServerFieldErrors(form)` antes de comprobar si es
+  válido; corregir un campo puede resolver el error de otro. Sin conexión, el mensaje dice que es la conexión.
+- **Internet que se corta al cargar**: toda aplicación incluye `boot-guard.js` de `amachi-web` en su `index.html`; la librería avisa
+  cuando una página del menú no llega. Nunca se deja a la persona mirando el logo.
+- **Ninguna entrada de menú lleva a una página vacía**: lo que no tiene contenido no se ofrece.
+- **Encabezado**: las acciones secundarias y, al final, el botón principal, juntos a la derecha (`headerActions` /
+  `listHeaderActions`); toda página de menú lleva su ícono (`[type]="1"`).
 - **Desactivar, no solo avisar**: una pantalla no ofrece una acción que el servidor rechazará (espejo de la regla).
 - Unidad **dentro** del campo (`unit`), nunca en la etiqueta.
 - Un select vacío dice por qué (`emptyText`).
@@ -99,3 +106,28 @@
   con `styleUrl`. Lo comprueba `npm run check:inline-styles` en el CI.
 - Todo flujo de CI del frontend lleva `timeout-minutes` y `NG_CLI_ANALYTICS=false`: un paso que se queda esperando falla con su
   registro en lugar de girar sin fin.
+
+### 8.7 Pantallas visuales: siempre una plantilla (2026-12-23)
+
+Ninguna página trae diseño propio. Lo que hay que ver de un vistazo sale de una de estas piezas de `amachi-web`; si falta algo, se amplía
+la pieza para todas las aplicaciones:
+
+| Qué se muestra | Pieza | La aplicación da |
+|---|---|---|
+| Lista para buscar y editar | `amw-crud-template` | `CrudConfig` |
+| Lo que pasa ahora o una colección (cifras, filtros, columnas o tarjetas) | `<amw-board-page>` (`/board`) | `BoardConfig` y, si también hay lista, su `CrudConfig` |
+| Solo la fila de cifras | `<amw-stats>` (`/board`) | `BoardStat[]` |
+| Una semana por persona (turnos, reservas) | `<amw-roster>` (`/board`) | `RosterRow[]`, `RosterEntry[]` y sus tipos |
+| Un registro completo | `<amw-record-view>` (`/shell`) | `RecordHead` y `RecordSection[]` |
+
+- La configuración va en su archivo (`shared/boards/x.board.ts`, funciones puras con prueba) y la reutilizan todos los roles que ven lo mismo.
+- «No se pudo leer» nunca se muestra como «no hay» ni como 0.
+- Un tablero busca, filtra y cuenta en lo que tiene: lo lee completo (`readAll`, en Vitalia `shared/boards/board-look.ts`) o, si es un historial
+  sin fin, el servidor entrega primero lo que falta hacer. Nunca se corta en silencio lo pendiente.
+- Lo que cambia pocas veces al día se vuelve a leer cada varios minutos (`refreshMs`), no cada 30 segundos.
+- Una acción con pocos datos usa el diálogo por configuración (en Vitalia, `FormDialogService`: `ask(pregunta, paso, …)`): campos, reglas y
+  textos como datos. No se escribe un diálogo por acción. En el teléfono, un campo por fila.
+- La misma pantalla para varios roles es un componente con parámetros (`DayQueueComponent`: médico, ambulatorio, telemedicina, enfermería).
+- Una entrada del menú o ruta que depende del **cargo** y no del rol (farmacéutico, laboratorista) se protege con `requiredGrant`; la aplicación
+  dice qué cargos dan cada permiso con `PERSON_GRANTS`. El servidor lo comprueba siempre por su cuenta.
+- El color acompaña a un texto o ícono, nunca es la única señal.
