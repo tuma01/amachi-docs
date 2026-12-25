@@ -120,6 +120,11 @@
   eventos de dominio).
 - `@Transactional(readOnly = true)` en la clase y `@Transactional` en **cada** método de escritura, sin excepción (un
   método que "solo" inserta un registro auxiliar hereda el `readOnly` y falla con "Connection is read-only").
+- **Lo leído fuera de la sesión actual no se navega** (otra organización con `TenantScope`, un hilo, un evento): sus relaciones perezosas
+  fallan con `LazyInitializationException`. La consulta trae lo que hace falta (proyección o `join fetch`), y la prueba usa un registro
+  con esa relación llena (2026-12-24).
+- **El día de un hecho es el de la organización**, no el de UTC (`HospitalClock.dateOf` en Vitalia): a las 21:00 en La Paz, UTC ya es
+  mañana.
 - `BaseService` está **congelado**: todo cambio se consulta y se justifica antes; se sobrescribe en el servicio
   concreto.
 - Orquestación en el método público + métodos privados con nombre; Java moderno (records, streams, `switch` con
@@ -231,6 +236,9 @@ servicio y el mapper; `@PreAuthorize` en **cada** método con constantes `CAN_*`
 `ResponseEntity.created(location).body(dto)`; paginado → `PageResponseDto.of(page, mapper::toDto)`; `log.info` corto
 en las escrituras, sin datos personales. Parámetros con el **mismo nombre** que en la Api.
 
+- **El cuerpo de una petición es siempre un DTO o un record con lo que la operación necesita, nunca una entidad** (2026-12-24): con la
+  entidad, el cliente escribe campos que no le tocan y una relación enviada por id llega vacía sin aviso (en Vitalia, la receta de
+  consulta perdía el medicamento del catálogo y no se comprobaban las alergias).
 - **Datos maestros globales** (leídos por cualquier usuario con sesión, escritos solo por el SuperAdmin): usan la
   política compartida `GlobalCatalogAccess.CAN_READ/CAN_WRITE` con import estático explícito. **No** se declara en
   `BaseController`: heredada por todos, un controlador que olvidara su regla quedaría abierto sin aviso.

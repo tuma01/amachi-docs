@@ -88,6 +88,9 @@
   `markAllAsTouched()`). Un icono nunca se encoge al lado de un texto largo.
 - **Al cambiar de pantalla se vuelve arriba**: la directiva `amwScrollTopOnNavigation` (`@tuma01/amachi-web/shell`) va en el
   elemento que se desplaza (el marco, `<amw-standalone-page>`, el portal de reservas); solo actúa si cambia la ruta, no sus parámetros.
+- **Un dato raro pero posible se pregunta, no se rechaza** (2026-12-24): una cita fuera del horario del médico pide confirmación con lo que
+  él atiende ese día (`shared/utils/working-hours.ts` de Vitalia). Lo imposible sí se rechaza en el campo: un hecho ya ocurrido (traslado,
+  dosis) no es futuro ni anterior al ingreso, y la fecha escrita es la que se guarda.
 - Una `mat-card` dentro de `.page-content` usa el borde y el radio comunes, sin sombra. El diálogo de confirmación muestra, si se le
   da, una segunda línea con lo que la persona decide (`itemDetail`, p. ej. día y médico de una cita).
 - Feedback completo: cursor y hover en lo clicable, spinner mientras carga, estado vacío, tooltips traducidos.
