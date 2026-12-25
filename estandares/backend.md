@@ -178,6 +178,10 @@ Una ruta nueva que crea algo que no debe duplicarse se agrega a `IdempotencyProp
 solo dura mientras corre el pedido (`inProgressTimeout`, 10 min por defecto): si la JVM cae a medias, la clave vuelve a
 estar libre en minutos y no 24 h después; la respuesta guardada sí vive la retención. El cuerpo se lee con tope
 (`maxBodyBytes`, 1 MiB; más → 413) y las cargas multipart se resumen en flujo, sin cargarlas en memoria.
+Si el pedido falla, la clave se libera: la web reintenta con la misma (`SendOnce`, `@tuma01/amachi-web/http`).
+
+**Confirmar lo que se leyó:** quien da por revisado un registro que otra persona puede corregir envía la `version` que tenía en
+pantalla; si ya cambió → 409 y se vuelve a leer (en Vitalia, la revisión de un resultado de laboratorio).
 
 **Tamaño de página:** el que pide el cliente nunca se confía. `BaseService.getAll(search, pageIndex, pageSize)` lo acota
 (`MAX_PAGE_SIZE` 200; sin valor, `DEFAULT_PAGE_SIZE` 20; índice negativo → 0; tamaño menor que 1 → 1). Una lista con
