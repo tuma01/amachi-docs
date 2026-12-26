@@ -134,3 +134,10 @@ la pieza para todas las aplicaciones:
 - Una entrada del menú o ruta que depende del **cargo** y no del rol (farmacéutico, laboratorista) se protege con `requiredGrant`; la aplicación
   dice qué cargos dan cada permiso con `PERSON_GRANTS`. El servidor lo comprueba siempre por su cuenta.
 - El color acompaña a un texto o ícono, nunca es la única señal.
+
+**Lecturas de un tablero (2026-12-25):**
+
+- Lee todas las páginas (`readAll`; `readUntil` si basta hasta una fecha): busca y cuenta en lo que tiene, y lo que falta parece no existir.
+- Antes de la primera lectura buena no enseña ceros. Un aviso de seguridad (alergias) que no se pudo leer lo dice y ofrece reintentar.
+- Los días se cuentan por el calendario de la organización (`hospitalDay`, `organizationToday`), nunca por bloques de 24 h ni por el reloj del navegador.
+- Mientras un diálogo guarda no se puede cerrar, tampoco con la X. Si se guardó solo una parte, lo guardado se bloquea y al cerrar se vuelve a leer.
