@@ -105,6 +105,9 @@
   termina el paquete pero el proceso no se cierra nunca: queda abierto el servicio de esbuild (angular/angular-cli#33497 y #33894,
   cerrado sin arreglo). En local parece lento; en CI el trabajo gira hasta su límite. Al subir de versión (Angular 22) se comprueba
   que `npm run build` vuelve solo al indicador antes de quitar el fijado.
+- **Avisos de seguridad con el fijado puesto**: las piezas internas de `@angular/build` se corrigen con `overrides` en `package.json`,
+  usando las versiones que trae la última 21.2.x (`npm view @angular/build@<versión> dependencies`), sin tocar `esbuild`. Al quitar el
+  fijado se quitan también los `overrides`. Se arregla con `npm audit fix`, nunca con `--force`; `npm audit --omit=dev` tiene que dar 0.
 - **Nunca dos componentes con `styles` en línea idénticos** (provoca el mismo bloqueo): los estilos compartidos van a un archivo común
   con `styleUrl`. Lo comprueba `npm run check:inline-styles` en el CI.
 - Todo flujo de CI del frontend lleva `timeout-minutes` y `NG_CLI_ANALYTICS=false`: un paso que se queda esperando falla con su
