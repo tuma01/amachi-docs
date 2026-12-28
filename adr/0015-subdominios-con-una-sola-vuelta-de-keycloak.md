@@ -45,6 +45,10 @@ Se elige **una sola dirección de vuelta** con un **pase de un solo uso**, en el
 4. **Cerrar sesión.** El fin de sesión de Keycloak vuelve a la dirección general. Desde un subdominio, el BFF le pide que devuelva el código
    de la organización en `state` (OpenID Connect RP-Initiated Logout 1.0 §2). La aplicación, en `/?state=<código>` y antes de arrancar,
    lleva a la persona a `<código>.<dominio>/login`.
+   **Actualización 2026-12-27**: desde la dirección general el BFF manda `state=app`, etiqueta reservada que nunca es una organización. La
+   aplicación arranca y lleva a la entrada de donde salió la persona (`/platform/login` o `/login`). Hace falta porque la raíz de esa
+   dirección puede mostrar otra página a quien no tiene sesión (en Medovit, la del producto). Por lo mismo, los enlaces de vuelta de
+   las páginas de Keycloak llevan a `/login`, no a la raíz.
 5. **Qué es un subdominio de organización.** Una sola etiqueta DNS bajo el dominio de las organizaciones, con el esquema y el puerto de la
    dirección general, y fuera de las reservadas (`www`, `app`, `auth`, `api`, `platform`). El dominio se deduce de `FRONTEND_BASE_URL`:
    - `medovit.com` → `medovit.com`;
